@@ -249,10 +249,10 @@ export function Game({ onScore, onGameOver, onStats, paused }: GameProps) {
       keysRef.current.clear();
     };
 
-    const handleTouchStart = (e: TouchEvent) => {
+    const updateTouch = (e: TouchEvent) => {
       const rect = canvas.getBoundingClientRect();
-      for (let i = 0; i < e.touches.length; i++) {
-        const touch = e.touches[i]!;
+      // targetTouches excludes fingers still held on a previous canvas after Restart.
+      for (const touch of e.targetTouches) {
         if (touch.clientX < rect.left + rect.width / 2) {
           touchYRef.current = touch.clientY;
         }
@@ -260,17 +260,18 @@ export function Game({ onScore, onGameOver, onStats, paused }: GameProps) {
     };
     const handleTouchMove = (e: TouchEvent) => {
       e.preventDefault();
-      handleTouchStart(e);
+      updateTouch(e);
     };
-    const handleTouchEnd = () => {
+    const handleTouchEnd = (e: TouchEvent) => {
       touchYRef.current = null;
+      if (e.targetTouches.length > 0) updateTouch(e);
     };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
     window.addEventListener("blur", handleBlur);
     window.addEventListener("resize", resize);
-    canvas.addEventListener("touchstart", handleTouchStart, { passive: true });
+    canvas.addEventListener("touchstart", updateTouch, { passive: true });
     canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
     canvas.addEventListener("touchend", handleTouchEnd, { passive: true });
     canvas.addEventListener("touchcancel", handleTouchEnd, { passive: true });
@@ -371,7 +372,7 @@ export function Game({ onScore, onGameOver, onStats, paused }: GameProps) {
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", handleBlur);
       window.removeEventListener("resize", resize);
-      canvas.removeEventListener("touchstart", handleTouchStart);
+      canvas.removeEventListener("touchstart", updateTouch);
       canvas.removeEventListener("touchmove", handleTouchMove);
       canvas.removeEventListener("touchend", handleTouchEnd);
       canvas.removeEventListener("touchcancel", handleTouchEnd);
